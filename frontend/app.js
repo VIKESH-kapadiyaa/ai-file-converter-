@@ -2,7 +2,7 @@
    app.js — AI File Converter Frontend Logic
    ═══════════════════════════════════════════════════════════════ */
 
-const API_BASE = window.location.origin;
+const API_BASE = "https://vikesh99-ai-file-converter.hf.space";
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
 const chatWindow    = document.getElementById("chatWindow");
