@@ -245,7 +245,10 @@ def convert_file(input_path: str, target_format: str, output_dir: str) -> str:
 
     # ── TXT input ─────────────────────────────────────────────────────────────
     elif input_ext == "txt":
-        if target_fmt in ("pdf", "docx"):
+        if target_fmt == "pdf":
+            # Use LibreOffice for TXT → PDF (Pandoc needs pdflatex which is too heavy)
+            return convert_with_libreoffice(input_path, output_dir, "pdf")
+        elif target_fmt == "docx":
             return convert_with_pandoc(input_path, output_path)
         else:
             raise ValueError(f"Unsupported: txt → {target_fmt}")
