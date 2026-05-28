@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AI-powered file converter — convert PDF, DOCX, PPTX, XLSX and more using natural language commands. Fully local, fully private." />
+  <title>AI File Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ── Background orbs ── -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- ── App Shell ── -->
+  <div class="app-shell">
+
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <div class="logo-icon">⚡</div>
+          <span class="logo-text">FileAI</span>
+        </div>
+        <button class="sidebar-toggle" id="sidebarToggle" title="Toggle sidebar">☰</button>
+      </div>
+
+      <div class="sidebar-section">
+        <p class="sidebar-label">Supported Conversions</p>
+        <div class="format-list" id="formatList">
+          <div class="format-item">
+            <span class="format-badge input">PDF</span>
+            <span class="arrow">→</span>
+            <span class="format-tags">
+              <span class="format-badge output">DOCX</span>
+              <span class="format-badge output">TXT</span>
+              <span class="format-badge output">PPTX</span>
+            </span>
+          </div>
+          <div class="format-item">
+            <span class="format-badge input">DOCX</span>
+            <span class="arrow">→</span>
+            <span class="format-tags">
+              <span class="format-badge output">PDF</span>
+              <span class="format-badge output">TXT</span>
+              <span class="format-badge output">ODT</span>
+            </span>
+          </div>
+          <div class="format-item">
+            <span class="format-badge input">PPTX</span>
+            <span class="arrow">→</span>
+            <span class="format-tags">
+              <span class="format-badge output">PDF</span>
+            </span>
+          </div>
+          <div class="format-item">
+            <span class="format-badge input">XLSX</span>
+            <span class="arrow">→</span>
+            <span class="format-tags">
+              <span class="format-badge output">PDF</span>
+              <span class="format-badge output">CSV</span>
+            </span>
+          </div>
+          <div class="format-item">
+            <span class="format-badge input">TXT</span>
+            <span class="arrow">→</span>
+            <span class="format-tags">
+              <span class="format-badge output">PDF</span>
+              <span class="format-badge output">DOCX</span>
+            </span>
+          </div>
+          <div class="format-item">
+            <span class="format-badge input">RTF</span>
+            <span class="arrow">→</span>
+            <span class="format-tags">
+              <span class="format-badge output">PDF</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section status-section">
+        <p class="sidebar-label">System Status</p>
+        <div class="status-items" id="statusItems">
+          <div class="status-item">
+            <span class="status-dot checking" id="ollamaDot"></span>
+            <span class="status-name">Ollama (TinyLlama)</span>
+            <span class="status-val" id="ollamaStatus">Checking…</span>
+          </div>
+          <div class="status-item">
+            <span class="status-dot checking" id="libreofficeDot"></span>
+            <span class="status-name">LibreOffice</span>
+            <span class="status-val" id="libreofficeStatus">Checking…</span>
+          </div>
+          <div class="status-item">
+            <span class="status-dot ok"></span>
+            <span class="status-name">Pandoc</span>
+            <span class="status-val">Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <p>🔒 100% Local · No Cloud · No Tracking</p>
+      </div>
+    </aside>
+
+    <!-- ── Main ── -->
+    <main class="main">
+      <!-- Header -->
+      <header class="main-header">
+        <h1 class="main-title">AI File Converter</h1>
+        <p class="main-subtitle">Upload a file, describe what you want — AI handles the rest</p>
+      </header>
+
+      <!-- Chat window -->
+      <section class="chat-window" id="chatWindow" aria-label="Conversion chat">
+        <!-- Welcome message -->
+        <div class="message system" id="welcomeMsg">
+          <div class="message-avatar">🤖</div>
+          <div class="message-body">
+            <div class="message-bubble">
+              <p>Hey! I'm your AI file converter. Here's how it works:</p>
+              <ol class="welcome-steps">
+                <li>📎 Upload a file (PDF, DOCX, PPTX, XLSX, TXT…)</li>
+                <li>💬 Tell me what format you want</li>
+                <li>⬇️ Download your converted file instantly</li>
+              </ol>
+              <p class="welcome-example">Try: <em>"convert this to pdf"</em> or <em>"give me a docx"</em></p>
+            </div>
+            <span class="message-time" id="welcomeTime"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Upload + Input bar -->
+      <div class="input-area">
+        <!-- File upload zone -->
+        <div class="upload-zone" id="uploadZone" tabindex="0" role="button" aria-label="Upload file">
+          <input type="file" id="fileInput" hidden
+            accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.rtf,.odt" />
+          <div class="upload-idle" id="uploadIdle">
+            <div class="upload-icon">📁</div>
+            <p class="upload-text">Drop file here or <span class="upload-link">click to browse</span></p>
+            <p class="upload-hint">PDF · DOCX · PPTX · XLSX · TXT · RTF · ODT &nbsp;|&nbsp; Max 50MB</p>
+          </div>
+          <div class="upload-selected hidden" id="uploadSelected">
+            <div class="file-preview">
+              <span class="file-icon-large" id="fileIcon">📄</span>
+              <div class="file-info">
+                <p class="file-name" id="fileName">—</p>
+                <p class="file-meta" id="fileMeta">—</p>
+              </div>
+              <button class="file-remove" id="fileRemove" title="Remove file">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Command input row -->
+        <div class="command-row">
+          <input
+            type="text"
+            id="commandInput"
+            class="command-input"
+            placeholder='Type your command… e.g. "convert to pdf"'
+            autocomplete="off"
+            aria-label="Conversion command"
+          />
+          <button class="send-btn" id="sendBtn" title="Convert file" aria-label="Convert">
+            <span class="send-icon">▶</span>
+            <span class="send-label">Convert</span>
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

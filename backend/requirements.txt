@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+requests
+pdf2docx
+python-docx
+openpyxl
+pdfminer.six
+python-dotenv
+python-pptx

@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Implementation – AI File Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0d0f1a;
+      --surface:     #131728;
+      --surface2:    #1a1f35;
+      --border:      rgba(255,255,255,0.08);
+      --accent1:     #6c63ff;
+      --accent2:     #00d2ff;
+      --accent3:     #ff6b6b;
+      --accent4:     #43e97b;
+      --accent5:     #f7971e;
+      --text:        #e8ecf4;
+      --text-muted:  #8892aa;
+      --radius:      14px;
+      --shadow:      0 8px 32px rgba(0,0,0,0.45);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ── Animated background ──────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 20%, rgba(108,99,255,0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 80% 80%, rgba(0,210,255,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 30% at 50% 50%, rgba(67,233,123,0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Slide wrapper ────────────────────────────────────── */
+    .slide {
+      position: relative;
+      z-index: 1;
+      max-width: 1050px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+
+    /* ── Slide card ───────────────────────────────────────── */
+    .slide-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 52px 56px 56px;
+      box-shadow: var(--shadow), 0 0 0 1px rgba(108,99,255,0.15);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Corner accent */
+    .slide-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 280px; height: 4px;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      border-radius: 24px 0 0 0;
+    }
+
+    /* ── Slide header ─────────────────────────────────────── */
+    .slide-header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 44px;
+    }
+
+    .slide-icon {
+      width: 56px; height: 56px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 20px rgba(108,99,255,0.4);
+    }
+
+    .slide-title {
+      font-size: 2.4rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff 40%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+
+    .slide-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-weight: 400;
+    }
+
+    /* ── Grid layout ──────────────────────────────────────── */
+    .impl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    /* Section spanning full width */
+    .impl-grid .full-width {
+      grid-column: 1 / -1;
+    }
+
+    /* ── Section card ─────────────────────────────────────── */
+    .section-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      position: relative;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .section-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    }
+
+    .section-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .section-card.blue::before    { background: linear-gradient(90deg, var(--accent1), var(--accent2)); }
+    .section-card.green::before   { background: linear-gradient(90deg, var(--accent4), #00d2ff); }
+    .section-card.orange::before  { background: linear-gradient(90deg, var(--accent5), #ff6b6b); }
+    .section-card.purple::before  { background: linear-gradient(90deg, #a855f7, var(--accent1)); }
+    .section-card.teal::before    { background: linear-gradient(90deg, #14b8a6, var(--accent2)); }
+
+    /* ── Section header ───────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .section-emoji {
+      font-size: 20px;
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .section-card.blue   .section-emoji { background: rgba(108,99,255,0.15); }
+    .section-card.green  .section-emoji { background: rgba(67,233,123,0.12); }
+    .section-card.orange .section-emoji { background: rgba(247,151,30,0.15); }
+    .section-card.purple .section-emoji { background: rgba(168,85,247,0.12); }
+    .section-card.teal   .section-emoji { background: rgba(20,184,166,0.12); }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    /* ── Badge pills ──────────────────────────────────────── */
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      transition: transform 0.15s ease;
+    }
+
+    .badge:hover { transform: scale(1.05); }
+
+    /* Tech badges */
+    .badge.html    { background: rgba(240,80,34,0.15);  color: #f77f5b; border: 1px solid rgba(240,80,34,0.25); }
+    .badge.css     { background: rgba(38,77,228,0.15);  color: #6fa8ff; border: 1px solid rgba(38,77,228,0.25); }
+    .badge.js      { background: rgba(247,220,25,0.12); color: #f7dc1a; border: 1px solid rgba(247,220,25,0.25); }
+    .badge.python  { background: rgba(55,118,171,0.15); color: #4db8ff; border: 1px solid rgba(55,118,171,0.25); }
+
+    /* Library badges */
+    .badge.fastapi     { background: rgba(9,121,105,0.15);  color: #4ade80; border: 1px solid rgba(9,121,105,0.3); }
+    .badge.uvicorn     { background: rgba(67,233,123,0.12); color: #6ee7b7; border: 1px solid rgba(67,233,123,0.2); }
+    .badge.libreoffice { background: rgba(0,161,88,0.15);  color: #5ecb8f; border: 1px solid rgba(0,161,88,0.25); }
+    .badge.pandoc      { background: rgba(108,99,255,0.15); color: #a5b4fc; border: 1px solid rgba(108,99,255,0.25); }
+    .badge.pdf2docx    { background: rgba(255,107,107,0.12); color: #fca5a5; border: 1px solid rgba(255,107,107,0.2); }
+    .badge.pdfminer    { background: rgba(251,146,60,0.12); color: #fdba74; border: 1px solid rgba(251,146,60,0.2); }
+    .badge.openpyxl    { background: rgba(52,211,153,0.12); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.2); }
+    .badge.pptx        { background: rgba(168,85,247,0.12); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.2); }
+    .badge.tinyllama    { background: rgba(0,210,255,0.12);  color: #67e8f9; border: 1px solid rgba(0,210,255,0.2); }
+    .badge.dotenv      { background: rgba(100,100,100,0.15); color: #d1d5db; border: 1px solid rgba(100,100,100,0.2); }
+    .badge.requests    { background: rgba(247,151,30,0.12); color: #fde68a; border: 1px solid rgba(247,151,30,0.2); }
+
+    /* ── File list ────────────────────────────────────────── */
+    .file-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .file-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      transition: background 0.2s ease;
+    }
+
+    .file-item:hover { background: rgba(255,255,255,0.06); }
+
+    .file-icon {
+      font-size: 18px;
+      margin-top: 1px;
+      flex-shrink: 0;
+    }
+
+    .file-info { flex: 1; min-width: 0; }
+
+    .file-name {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--accent2);
+    }
+
+    .file-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    /* ── Flow diagram ─────────────────────────────────────── */
+    .flow-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .flow-step {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .flow-step .num {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .flow-arrow {
+      color: var(--text-muted);
+      font-size: 16px;
+    }
+
+    /* ── External tools ───────────────────────────────────── */
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .tool-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 13px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.82rem;
+    }
+
+    .tool-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ── Footer watermark ─────────────────────────────────── */
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .project-tag {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .project-tag span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent4);
+      display: inline-block;
+    }
+
+    .page-num {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Print / export styles ────────────────────────────── */
+    @media print {
+      body { background: #fff; color: #111; }
+      .slide-card { box-shadow: none; border: 1px solid #ddd; }
+    }
+
+    /* ── Responsive ───────────────────────────────────────── */
+    @media (max-width: 720px) {
+      .slide-card { padding: 32px 24px; }
+      .impl-grid { grid-template-columns: 1fr; }
+      .slide-title { font-size: 1.8rem; }
+    }
+
+    /* ── Fade-in animation ────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-card {
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .section-card:nth-child(1) { animation-delay: 0.05s; }
+    .section-card:nth-child(2) { animation-delay: 0.12s; }
+    .section-card:nth-child(3) { animation-delay: 0.18s; }
+    .section-card:nth-child(4) { animation-delay: 0.24s; }
+    .section-card:nth-child(5) { animation-delay: 0.30s; }
+  </style>
+</head>
+<body>
+
+<div class="slide">
+  <div class="slide-card">
+
+    <!-- ── Header ──────────────────────────────────────────── -->
+    <div class="slide-header">
+      <div class="slide-icon">⚙️</div>
+      <div>
+        <h1 class="slide-title">Implementation</h1>
+        <p class="slide-subtitle">AI File Converter — Technical Architecture Overview</p>
+      </div>
+    </div>
+
+    <!-- ── Grid sections ───────────────────────────────────── -->
+    <div class="impl-grid">
+
+      <!-- 1. Technologies Used -->
+      <div class="section-card blue">
+        <div class="section-header">
+          <div class="section-emoji">💻</div>
+          <h2 class="section-title">Technologies Used</h2>
+        </div>
+        <div class="badge-row">
+          <span class="badge html">HTML5</span>
+          <span class="badge css">CSS3</span>
+          <span class="badge js">JavaScript (ES6+)</span>
+          <span class="badge python">Python 3.10+</span>
+        </div>
+      </div>
+
+      <!-- 2. AI / LLM Stack -->
+      <div class="section-card teal">
+        <div class="section-header">
+          <div class="section-emoji">🤖</div>
+          <h2 class="section-title">AI / LLM Stack</h2>
+        </div>
+        <div class="badge-row">
+          <span class="badge tinyllama">TinyLlama (Ollama)</span>
+          <span class="badge python">Rule-based Regex</span>
+          <span class="badge requests">Requests (HTTP)</span>
+          <span class="badge dotenv">python-dotenv</span>
+        </div>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-top:12px; line-height:1.55;">
+          Hybrid 2-step intent detection: fast regex first, TinyLlama LLM fallback — 100% local, no cloud APIs.
+        </p>
+      </div>
+
+      <!-- 3. Libraries Used -->
+      <div class="section-card green">
+        <div class="section-header">
+          <div class="section-emoji">📦</div>
+          <h2 class="section-title">Libraries Used</h2>
+        </div>
+        <div class="badge-row">
+          <span class="badge fastapi">FastAPI</span>
+          <span class="badge uvicorn">Uvicorn (ASGI)</span>
+          <span class="badge libreoffice">LibreOffice headless</span>
+          <span class="badge pandoc">Pandoc</span>
+          <span class="badge pdf2docx">pdf2docx</span>
+          <span class="badge pdfminer">pdfminer.six</span>
+          <span class="badge openpyxl">openpyxl</span>
+          <span class="badge pptx">python-pptx</span>
+          <span class="badge requests">requests</span>
+        </div>
+      </div>
+
+      <!-- 4. External Tools -->
+      <div class="section-card orange">
+        <div class="section-header">
+          <div class="section-emoji">🔧</div>
+          <h2 class="section-title">External Tools</h2>
+        </div>
+        <div class="tool-grid">
+          <div class="tool-item">
+            <div class="tool-dot" style="background:#5ecb8f;"></div>
+            <span>LibreOffice 7+</span>
+          </div>
+          <div class="tool-item">
+            <div class="tool-dot" style="background:#a5b4fc;"></div>
+            <span>Pandoc</span>
+          </div>
+          <div class="tool-item">
+            <div class="tool-dot" style="background:#67e8f9;"></div>
+            <span>Ollama (TinyLlama)</span>
+          </div>
+          <div class="tool-item">
+            <div class="tool-dot" style="background:#fdba74;"></div>
+            <span>Google Fonts (Inter)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Project Files – full width -->
+      <div class="section-card purple full-width">
+        <div class="section-header">
+          <div class="section-emoji">📁</div>
+          <h2 class="section-title">Project Files</h2>
+        </div>
+        <div class="file-list">
+          <div class="file-item">
+            <div class="file-icon">🖥️</div>
+            <div class="file-info">
+              <div class="file-name">frontend/index.html</div>
+              <div class="file-desc">Main UI shell — chat window, file upload zone, sidebar with format list &amp; system status</div>
+            </div>
+          </div>
+          <div class="file-item">
+            <div class="file-icon">🎨</div>
+            <div class="file-info">
+              <div class="file-name">frontend/style.css</div>
+              <div class="file-desc">Glassmorphism dark theme — background orbs, animated cards, responsive layout</div>
+            </div>
+          </div>
+          <div class="file-item">
+            <div class="file-icon">⚡</div>
+            <div class="file-info">
+              <div class="file-name">frontend/app.js</div>
+              <div class="file-desc">Handles file drag-&amp;-drop, FormData upload, progress feedback, download trigger &amp; chat rendering</div>
+            </div>
+          </div>
+          <div class="file-item">
+            <div class="file-icon">🚀</div>
+            <div class="file-info">
+              <div class="file-name">backend/main.py</div>
+              <div class="file-desc">FastAPI entry point — REST endpoints: GET /, /health, /formats · POST /convert/</div>
+            </div>
+          </div>
+          <div class="file-item">
+            <div class="file-icon">🔄</div>
+            <div class="file-info">
+              <div class="file-name">backend/converter.py</div>
+              <div class="file-desc">Conversion routing engine — dispatches to LibreOffice, Pandoc, pdf2docx, pdfminer, openpyxl, python-pptx based on input/output pair</div>
+            </div>
+          </div>
+          <div class="file-item">
+            <div class="file-icon">🤖</div>
+            <div class="file-info">
+              <div class="file-name">backend/intent_detector.py</div>
+              <div class="file-desc">AI intent module — Step 1: regex alias scan · Step 2: TinyLlama via Ollama API fallback</div>
+            </div>
+          </div>
+          <div class="file-item">
+            <div class="file-icon">🛠️</div>
+            <div class="file-info">
+              <div class="file-name">backend/utils.py</div>
+              <div class="file-desc">Helper utilities — format validation map, file size checks, secure temp file cleanup</div>
+            </div>
+          </div>
+          <div class="file-item">
+            <div class="file-icon">📋</div>
+            <div class="file-info">
+              <div class="file-name">backend/requirements.txt</div>
+              <div class="file-desc">Python dependencies: fastapi, uvicorn, pdf2docx, python-docx, openpyxl, pdfminer.six, python-pptx, aiofiles</div>
+            </div>
+          </div>
+          <div class="file-item">
+            <div class="file-icon">⚙️</div>
+            <div class="file-info">
+              <div class="file-name">.env</div>
+              <div class="file-desc">Environment config — LIBREOFFICE_PATH, OLLAMA_URL, OLLAMA_MODEL, UPLOAD_DIR, OUTPUT_DIR, MAX_FILE_SIZE_MB</div>
+            </div>
+          </div>
+          <div class="file-item">
+            <div class="file-icon">🖱️</div>
+            <div class="file-info">
+              <div class="file-name">start.bat</div>
+              <div class="file-desc">One-click Windows launcher — activates venv, starts Uvicorn server, opens browser automatically</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Request Flow – full width -->
+      <div class="section-card blue full-width">
+        <div class="section-header">
+          <div class="section-emoji">🔁</div>
+          <h2 class="section-title">Request Flow</h2>
+        </div>
+        <div class="flow-row">
+          <div class="flow-step">
+            <div class="num">1</div>
+            <span>User uploads file + types command</span>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step">
+            <div class="num">2</div>
+            <span>app.js sends FormData to POST /convert/</span>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step">
+            <div class="num">3</div>
+            <span>intent_detector.py detects target format</span>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step">
+            <div class="num">4</div>
+            <span>converter.py routes to correct tool</span>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step">
+            <div class="num">5</div>
+            <span>Converted file streamed back for download</span>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step">
+            <div class="num">6</div>
+            <span>Temp files auto-deleted (BackgroundTasks)</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Footer ───────────────────────────────────────────── -->
+    <div class="slide-footer">
+      <div class="project-tag">
+        <span></span>
+        AI File Converter &nbsp;·&nbsp; 100% Local &nbsp;·&nbsp; No Cloud &nbsp;·&nbsp; Privacy-First
+      </div>
+      <div class="page-num">Implementation · Slide 1 of 1</div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

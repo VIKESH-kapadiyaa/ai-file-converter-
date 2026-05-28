@@ -1,0 +1,25 @@
+# Exclude Windows virtual environment (Docker uses Linux packages from requirements.txt)
+venv/
+
+# Exclude temp file directories
+uploads/
+outputs/
+backend/uploads/
+backend/outputs/
+
+# Exclude cache and compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Exclude dev/test files
+*.bat
+test_intent.py
+measure_sizes.py
+implementation.html
+
+# Exclude git and IDE files
+.git/
+.gitignore
+*.md
