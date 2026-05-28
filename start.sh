@@ -4,6 +4,10 @@
 export OLLAMA_MODELS=/tmp/ollama_models
 mkdir -p $OLLAMA_MODELS
 
+# Install Ollama at runtime (not during Docker build to keep image small)
+echo "Installing Ollama..."
+curl -fsSL https://ollama.com/install.sh | sh
+
 # Start Ollama in the background
 echo "Starting Ollama server..."
 ollama serve &

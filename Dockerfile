@@ -1,4 +1,5 @@
-# Single-stage Dockerfile optimized for Hugging Face Spaces
+# Lightweight Dockerfile for Hugging Face Spaces
+# Ollama is installed at RUNTIME via start.sh, not during build
 FROM python:3.10-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -6,7 +7,7 @@ ENV PYTHONUNBUFFERED=1
 ENV LIBREOFFICE_PATH=/usr/bin/soffice
 ENV OLLAMA_MODELS=/tmp/ollama_models
 
-# Install system deps + Python deps in one layer to reduce build time
+# Install system deps (NO Ollama here — installed at runtime)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libreoffice-writer-nogui \
     libreoffice-calc-nogui \
@@ -16,9 +17,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-
-# Install Ollama
-RUN curl -fsSL https://ollama.com/install.sh | sh
 
 WORKDIR /app
 
