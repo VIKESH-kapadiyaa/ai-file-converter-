@@ -68,7 +68,7 @@ def _cleanup(input_path: str, output_path: str) -> None:
 
 
 # ── Serve Frontend Static Files ──────────────────────────────────────────────
-# Mount static assets (CSS, JS) under /static
+# Mount static assets (CSS, JS) — both /static (legacy) and root-level for Vercel compat
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
 
@@ -180,3 +180,15 @@ async def convert(
         media_type="application/octet-stream",
         headers={"Content-Disposition": f'attachment; filename="{download_name}"'},
     )
+
+
+# ── Serve frontend static files at root (so ./style.css and ./app.js work) ───
+@app.get("/{filename:path}", include_in_schema=False)
+def serve_static(filename: str):
+    """Fallback: serve frontend files like style.css and app.js from root."""
+    file_path = os.path.join(FRONTEND_DIR, filename)
+    if os.path.isfile(file_path):
+        return FileResponse(file_path)
+    # Default to index.html for SPA-like behavior
+    index_path = os.path.join(FRONTEND_DIR, "index.html")
+    return HTMLResponse(content=open(index_path, "r", encoding="utf-8").read())
